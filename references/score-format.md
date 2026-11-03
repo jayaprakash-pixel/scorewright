@@ -1,0 +1,47 @@
+# score.json format (Scorewright v1)
+
+Times: cue `start`/`end` in seconds (voice clock). Inside a cue, positions are **beats** from the cue start, or `"s:<seconds>"` (absolute, for word sync). Velocities 0-1.
+
+```json
+{
+ "title": "...", "duration": 76.0,
+ "voice": "voice.wav", "words": "words.json",          // optional; enables ducking, bed level, preview
+ "direction": "identity + reasons",
+ "motifs": {"F": [[0, 0.5, 0.6], [4, 0.5], [null, 0.5], [3, 1]]},   // [scale degree | null=rest, beats, (vel)]
+ "cues": [{
+   "id": "1M1", "start": 0.0, "end": 8.6, "bpm": 84, "key": "D", "mode": "dorian",
+   "fade_in": 0.3, "fade_out": 1.2, "loop_progression": true, "meter": 4, "why": "...",
+   "progression": [["i", 8], ["IV", 4]],
+   "tracks": [ { "name": "piano", "stem": "melodic", "engine": "gm", "inst": "piano", "play": "motif", ... } ]
+ }],
+ "sfx": [{"type": "impact", "t": 48.4, "gain_db": -11, "reverb": 0.4}],
+ "mix": {"bed_lu_under_voice": 11, "duck_db": -4, "speech_dip_db": -5, "target_lufs": -18}
+}
+```
+
+**Modes:** major ionian dorian phrygian lydian mixolydian minor aeolian locrian harmonic_minor melodic_minor phrygian_dominant whole_tone pent_major pent_minor chromatic.
+
+**Chords (roman):** diatonic in the mode (`i`, `IV`, `vii`...). `b`/`#` prefix = chromatic root from the major scale, case = quality (`bVI`, `bII`, `#iv`). Suffixes `7 maj7 sus2 sus4 add9 dim + 5`. `N` = no chord.
+
+**Track keys:** `name`, `stem` (perc | bass | atmos | melodic | sfx), `engine` (gm | gm_drum | aac), `inst`, `play`, `octave`, `vel`, `from`, `to`, `cresc` [v0, v1], `human` (0-1, default .3), `legato`, `gain_db`, `pan` (-1..1), `reverb` (0-1), `room`, `hp`, `lp`, `env` [[beat, dB], ...], `shift_oct`, `mute`.
+
+| play | extra keys | result |
+|---|---|---|
+| `chords` | `rhythm` [beats in chord] | voice-led block chords |
+| `arp` | `rate`, `shape` up/down/updown, `octaves` | arpeggio over the voicing |
+| `pulse` | `rate`, `tones` [voicing index] | ostinato on chord tones, downbeat accent |
+| `bass` | `rhythm` | chord root at `octave` |
+| `drone` | `fifth` (true) | root (+5th) per chord span |
+| `motif` | `motif`, `at` [..] or `every`, `transform` [invert, retro, augment, diminish, transpose:n], `degree` | leitmotif statements |
+| `notes` | `notes` [[beat, "D4"/62, dur, vel], ...] | hand-written line |
+| `drums` | `pattern` {name/num: [beats] or [[beat, vel]] or "eighths"...}, `bar`, `kit` (gm_drum: 0 standard, 25 TR-808, 40 brush, 48 orchestra) | groove per bar |
+
+**gm inst names:** piano bright_piano epiano harpsichord celesta glockenspiel music_box vibraphone marimba xylophone tubular_bells organ accordion nylon_guitar steel_guitar clean_guitar acoustic_bass finger_bass fretless_bass synth_bass violin viola cello contrabass tremolo_strings pizzicato harp timpani strings slow_strings synth_strings choir oohs synth_voice trumpet trombone tuba muted_trumpet horn brass synth_brass alto_sax oboe english_horn bassoon clarinet piccolo flute recorder pan_flute shakuhachi whistle ocarina lead_square lead_saw pad_newage pad_warm pad_poly pad_choir pad_bowed pad_metal pad_halo pad_sweep fx_rain fx_soundtrack fx_crystal fx_atmosphere fx_brightness fx_goblins fx_echoes fx_scifi sitar koto kalimba taiko melodic_tom synth_drum reverse_cymbal (or a GM number).
+
+**drum names:** kick kick2 rim snare clap snare2 tom_floor tom_low tom_mid tom_high hat pedal_hat open_hat crash ride china ride_bell tambourine splash cowbell crash2 bongo_hi bongo_lo conga_hi conga_lo timbale cabasa shaker claves woodblock triangle.
+
+**aac inst ids** (`aac instruments`): guitar electric_guitar bass_guitar harp ukulele banjo violin viola cello double_bass piano electric_piano organ harpsichord flute clarinet saxophone oboe bassoon trumpet trombone french_horn tuba kick snare hat toms cymbal congas bongos tambourine marimba xylophone vibraphone glockenspiel bell timpani sine triangle pluck bass pad synthesizer drum_machine theremin mandolin kalimba celesta recorder acid_bass supersaw reese_bass fm_bass clavinet string_machine disco_bass trance_pluck fm_bell wavetable_pad sync_lead hoover sub_bass kick_808 kick_909 clap electronic_snare metal_hat open_hat electronic_ride fm_percussion. Optional `tone` dict passes aac tone controls.
+
+**sfx types:** impact, boom, sub_drop (start at t); riser, swell (END at t; `dur`); heartbeat, tick, glitch. Keys `gain_db`, `pan`, `reverb`, `semi` (swell pitch).
+
+**Level model:** each track is normalised to -20 LUFS, then `gain_db` applies, so relative balance is set by `gain_db` alone. With voice+words the whole bed is scaled to sit `bed_lu_under_voice` below the voice in speech regions; without, to `target_lufs`. Gain never pushes true peak above -1 dBTP.

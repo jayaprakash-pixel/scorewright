@@ -1,0 +1,46 @@
+{
+ "title": "Bed demo - narrated explainer, no melody",
+ "duration": 32.0,
+ "direction": "Demo of a BED for a narrated explainer (no voice file here, so the mix uses target_lufs). Identity from timbre and rhythm, not a tune: warm string pad, a quiet digital pulse and a sub bass in D dorian at 96 BPM. Energy steps up at each section border (8 s, 18 s). One impact on the 'reveal' at 18 s, a drop-out before it. A short bell figure only in the final 2 s, where a real video has no speech.",
+ "cues": [
+  {
+   "id": "1M1", "start": 0.0, "end": 8.0, "bpm": 96, "key": "D", "mode": "dorian",
+   "fade_in": 1.5, "fade_out": 0.5, "loop_progression": true,
+   "why": "Intro: pad and sub only, sets the calm, curious tone.",
+   "progression": [["i", 8], ["IV", 8]],
+   "tracks": [
+    {"name": "pad", "stem": "atmos", "engine": "gm", "inst": "slow_strings", "play": "chords", "octave": 3, "vel": 0.45, "reverb": 0.6, "lp": 3000, "gain_db": -2},
+    {"name": "sub", "stem": "bass", "engine": "gm", "inst": "synth_bass", "play": "drone", "octave": 1, "vel": 0.5, "lp": 180, "gain_db": -4}
+   ]
+  },
+  {
+   "id": "1M2", "start": 8.0, "end": 17.4, "bpm": 96, "key": "D", "mode": "dorian",
+   "fade_in": 0.2, "fade_out": 0.25, "loop_progression": true,
+   "why": "Section 2: add the soft pulse so the explanation moves forward. No melody.",
+   "progression": [["i", 8], ["bVII", 4], ["IV", 4]],
+   "tracks": [
+    {"name": "pad", "stem": "atmos", "engine": "gm", "inst": "slow_strings", "play": "chords", "octave": 3, "vel": 0.5, "reverb": 0.6, "lp": 3000, "gain_db": -2},
+    {"name": "pulse", "stem": "melodic", "engine": "gm", "inst": "pad_poly", "play": "pulse", "rate": 0.5, "tones": [0, 2], "octave": 3, "vel": 0.4, "lp": 1400, "reverb": 0.3, "gain_db": -8},
+    {"name": "sub", "stem": "bass", "engine": "gm", "inst": "synth_bass", "play": "bass", "octave": 1, "vel": 0.55, "lp": 180, "gain_db": -4}
+   ]
+  },
+  {
+   "id": "1M3", "start": 18.0, "end": 32.0, "bpm": 96, "key": "D", "mode": "dorian",
+   "fade_in": 0.0, "fade_out": 2.0, "loop_progression": true,
+   "why": "The reveal: 0.6 s drop-out before it, then full bed with a light kit. Last 2 s: a short bell figure (no speech there in a real video).",
+   "progression": [["i", 4], ["bVI", 4], ["bVII", 4], ["IV", 4]],
+   "tracks": [
+    {"name": "pad", "stem": "atmos", "engine": "gm", "inst": "synth_strings", "play": "chords", "octave": 3, "vel": 0.55, "reverb": 0.55, "lp": 3500, "gain_db": -2},
+    {"name": "pulse", "stem": "melodic", "engine": "gm", "inst": "pad_poly", "play": "pulse", "rate": 0.25, "tones": [0, 1, 2], "octave": 3, "vel": 0.42, "lp": 1800, "reverb": 0.3, "gain_db": -8},
+    {"name": "sub", "stem": "bass", "engine": "gm", "inst": "synth_bass", "play": "bass", "rhythm": [0, 1.5, 2], "octave": 1, "vel": 0.6, "lp": 200, "gain_db": -3},
+    {"name": "kit", "stem": "perc", "engine": "gm_drum", "kit": 25, "play": "drums", "bar": 4, "pattern": {"kick": [0, 2.5], "hat": "eighths", "clap": [[1, 0.5], [3, 0.5]]}, "vel": 0.5, "gain_db": -9},
+    {"name": "bell", "stem": "melodic", "engine": "gm", "inst": "celesta", "play": "notes", "notes": [["s:30.0", "A5", 0.5, 0.5], ["s:30.35", "D6", 0.5, 0.45], ["s:30.7", "F5", 1.5, 0.4]], "reverb": 0.6, "gain_db": -8}
+   ]
+  }
+ ],
+ "sfx": [
+  {"type": "swell", "t": 17.4, "dur": 2.5, "gain_db": -14, "semi": 2},
+  {"type": "impact", "t": 18.0, "gain_db": -10, "reverb": 0.4}
+ ],
+ "mix": {"target_lufs": -18}
+}

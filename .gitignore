@@ -1,0 +1,8 @@
+__pycache__/
+config.json
+soundfonts/*.sf2
+poc/
+out/
+renders/
+RESEARCH.md
+*.wav

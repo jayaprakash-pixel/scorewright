@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scorewright</title>
+<meta name="description" content="Scorewright: a Claude Code skill. Claude composes an original score for your video; FluidSynth and sound design render it, mixed under your narration.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07070d; --panel: #10101a; --line: #23233a; --text: #ecebf5; --muted: #9a99b3;
+    /* sound palette: low frequency = deep/cool, high = bright/warm */
+    --sub: #6a3cff; --bass: #3d7bff; --atmos: #19c6b4; --melodic: #ffb02e; --perc: #ff4f6d; --voice: #c9cbe0; --hit: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Inter, system-ui, sans-serif; }
+  a { color: var(--atmos); }
+  code, pre { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .hero { position: relative; height: min(78vh, 760px); min-height: 520px; overflow: hidden; }
+  #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+  .hero-text { position: absolute; left: 0; right: 0; top: 0; padding: 48px 16px 0; text-align: center; z-index: 2; pointer-events: none; }
+  h1 { margin: 0; font-size: clamp(44px, 9vw, 104px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.12; padding-bottom: 0.06em;
+       background: linear-gradient(90deg, var(--sub), var(--bass) 25%, var(--atmos) 50%, var(--melodic) 75%, var(--perc)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tag { margin: 14px auto 0; max-width: 640px; color: var(--muted); font-size: clamp(15px, 2.2vw, 19px); }
+  .controls { position: absolute; z-index: 3; left: 0; right: 0; bottom: 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 16px; }
+  button.play { pointer-events: auto; border: 1px solid #ffffff30; background: #ffffff12; color: var(--text); padding: 12px 22px; border-radius: 999px; font: 600 15px Inter, sans-serif; cursor: pointer; backdrop-filter: blur(8px); display: flex; gap: 10px; align-items: center; }
+  button.play:hover { background: #ffffff22; }
+  button.play:focus-visible { outline: 2px solid var(--atmos); outline-offset: 3px; }
+  .timeline { width: min(720px, 100%); }
+  .lane { position: relative; height: 10px; border-radius: 6px; overflow: hidden; display: flex; background: #ffffff10; }
+  .lane span { height: 100%; }
+  .head { position: absolute; top: -4px; width: 2px; height: 18px; background: var(--hit); box-shadow: 0 0 10px var(--hit); left: 0; }
+  .labels { position: relative; height: 1.6em; font-size: 12px; color: var(--muted); margin-top: 6px; font-family: "JetBrains Mono", monospace; }
+  .now { font-size: 13px; color: var(--muted); font-family: "JetBrains Mono", monospace; min-height: 1.4em; text-align: center; }
+  main { max-width: 1040px; margin: 0 auto; padding: 0 16px 80px; }
+  section { margin-top: 72px; }
+  h2 { font-size: clamp(26px, 4vw, 36px); letter-spacing: -0.02em; margin: 0 0 18px; }
+  p.lead { color: var(--muted); max-width: 720px; margin: 0 0 28px; }
+  .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .chip i { display: block; height: 6px; border-radius: 4px; margin-bottom: 12px; }
+  .chip b { display: block; } .chip small { color: var(--muted); }
+  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; padding: 0; list-style: none; }
+  .steps li { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; position: relative; }
+  .steps li::before { counter-increment: s; content: counter(s); position: absolute; right: 14px; top: 10px; font: 700 28px Inter; color: #ffffff14; }
+  .steps b { display: block; margin-bottom: 4px; }
+  .steps span { color: var(--muted); font-size: 14px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .card h3 { margin: 0 0 8px; }
+  .card p { margin: 0; color: var(--muted); }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; overflow-x: auto; font-size: 13.5px; line-height: 1.6; }
+  footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; padding: 28px 16px; text-align: center; }
+  @media (max-width: 720px) { .two { grid-template-columns: 1fr; } .hero { min-height: 560px; } }
+</style>
+</head>
+<body>
+<div class="hero">
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div class="hero-text">
+    <h1>Scorewright</h1>
+    <p class="tag">Claude composes. The tools render. Original music for your video, spotted to the picture and mixed under your voice.</p>
+  </div>
+  <div class="controls">
+    <button class="play" id="play" type="button" aria-pressed="false"><span id="playIcon">&#9654;</span> <span id="playText">Play the demo bed (32 s, rendered by Scorewright)</span></button>
+    <div class="timeline" aria-hidden="true">
+      <div class="lane" id="lane"></div>
+      <div class="head" id="head"></div>
+      <div class="labels"><span style="position:absolute;left:0">0 s</span><span style="position:absolute;left:12.5%;transform:translateX(-50%)">intro</span><span style="position:absolute;left:39.7%;transform:translateX(-50%)">explain</span><span style="position:absolute;left:75%;transform:translateX(-50%)">reveal</span><span style="position:absolute;right:0">32 s</span></div>
+    </div>
+    <div class="now" id="now" aria-live="polite"></div>
+  </div>
+</div>
+
+<main>
+  <section>
+    <h2>Colour is sound</h2>
+    <p class="lead">Every bar above is one frequency band. Height is energy. The colour tells you which part of the mix lives there. The grey ribbon is the voice band: Scorewright carves the music out of it while you speak. A white ring marks a hit point.</p>
+    <div class="legend">
+      <div class="chip"><i style="background:var(--sub)"></i><b>Sub</b><small>below 60 Hz &middot; weight, drops</small></div>
+      <div class="chip"><i style="background:var(--bass)"></i><b>Bass</b><small>60&ndash;250 Hz &middot; roots, kick</small></div>
+      <div class="chip"><i style="background:var(--atmos)"></i><b>Atmos</b><small>250 Hz&ndash;1.5 kHz &middot; pads, strings</small></div>
+      <div class="chip"><i style="background:var(--voice)"></i><b>Voice band</b><small>1.5&ndash;4 kHz &middot; kept clear</small></div>
+      <div class="chip"><i style="background:var(--melodic)"></i><b>Melodic</b><small>pulse, bells, motif</small></div>
+      <div class="chip"><i style="background:var(--perc)"></i><b>Percussion / air</b><small>above 5 kHz &middot; hats, sparkle</small></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Bed or score: the first decision</h2>
+    <div class="two">
+      <div class="card"><h3 style="color:var(--atmos)">Bed</h3><p>For narrated explainers. No melody under speech: a tune is a second voice, and your explanation loses. Pulse, texture, slow harmony and sub. Energy steps at section borders. A few hits on real reveals.</p></div>
+      <div class="card"><h3 style="color:var(--melodic)">Score</h3><p>For film and documentary with speech-free stretches. A leitmotif per core idea, developed at story turns. Melody lives in the gaps.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <p class="lead">Claude makes every creative choice in <code>score.json</code> and writes the reason. The script has no default style, tempo or key, so two videos never get the same music.</p>
+    <ol class="steps">
+      <li><b>Analyze</b><span>Duration, cuts, speech regions, timed words, a contact sheet.</span></li>
+      <li><b>Watch &amp; spot</b><span>Cue in/out, hit points on words and reveals, where silence is better.</span></li>
+      <li><b>Direction</b><span>Genre, key/mode, BPM, palette, leitmotif &mdash; each with a reason.</span></li>
+      <li><b>Write score.json</b><span>Cues, chords, tracks, motifs, SFX, mix targets.</span></li>
+      <li><b>Render</b><span>FluidSynth + GeneralUser GS, audio-as-code synths, numpy sound design.</span></li>
+      <li><b>Mix under voice</b><span>Bed 11&ndash;12.6 LU under speech, ducking, 1.5&ndash;4 kHz dip.</span></li>
+      <li><b>QC</b><span>Loudness, true peak, band energy, hit rise, stems sum check, spectrogram.</span></li>
+      <li><b>Listen</b><span>Claude cannot hear. You listen; Claude fixes the numbers you point at.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Install</h2>
+<pre>git clone https://github.com/jayaprakash-pixel/scorewright ~/.claude/skills/scorewright
+cd ~/.claude/skills/scorewright
+python -m pip install -r requirements.txt
+# + FluidSynth on PATH, ffmpeg on PATH, GeneralUser-GS.sf2 in soundfonts/
+python scripts/scorewright.py doctor      # prints "ready"</pre>
+    <p class="lead">Then in Claude Code: <code>/scorewright score this video: my_video.mp4</code>. Full steps in the <a href="https://github.com/jayaprakash-pixel/scorewright#install">README</a>.</p>
+  </section>
+</main>
+<footer>MIT licence &middot; &copy; 2026 Jayaprakash, White Noise Academy &middot; third-party tools keep their own licences</footer>
+
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from "three";
+
+const css = getComputedStyle(document.documentElement);
+const C = n => new THREE.Color(css.getPropertyValue("--" + n).trim());
+const STOPS = [[0, C("sub")], [0.18, C("bass")], [0.42, C("atmos")], [0.62, C("melodic")], [1, C("perc")]];
+const VOICE = C("voice");
+const BANDS = 48, ROWS = 36, FMIN = 30, FMAX = 16000, DUR = 32, BEAT = 60 / 96;
+const freqOf = c => FMIN * Math.pow(FMAX / FMIN, c / (BANDS - 1));
+const isVoice = c => { const f = freqOf(c); return f >= 1500 && f <= 4000; };
+function colorAt(x) {
+  for (let i = 1; i < STOPS.length; i++) if (x <= STOPS[i][0]) {
+    const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i]; return ca.clone().lerp(cb, (x - a) / (b - a));
+  }
+  return STOPS[STOPS.length - 1][1].clone();
+}
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---- sections of the demo score (examples/bed_demo.json)
+const SECTIONS = [[0, 8, "intro: pad + sub", "atmos"], [8, 17.4, "explain: + pulse", "bass"], [17.4, 18, "drop-out", "bg"], [18, 30, "reveal: full bed + kit", "melodic"], [30, 32, "tag: bell (no speech)", "perc"]];
+const lane = document.getElementById("lane");
+for (const [a, b, , col] of SECTIONS) {
+  const s = document.createElement("span"); s.style.width = ((b - a) / DUR * 100) + "%";
+  s.style.background = col === "bg" ? "transparent" : `var(--${col})`; s.style.opacity = .75; lane.appendChild(s);
+}
+
+// ---- three.js scene
+const canvas = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x07070d, 18, 46);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(4, 10, 8); scene.add(key);
+
+const W = 0.42, GAP = 0.12, DEPTH = 0.7, X0 = -(BANDS * (W + GAP)) / 2;
+const geo = new THREE.BoxGeometry(W, 1, DEPTH * 0.82); geo.translate(0, 0.5, 0);
+const mat = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.1, vertexColors: false });
+const bars = new THREE.InstancedMesh(geo, mat, BANDS * ROWS);
+bars.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(bars);
+const hist = Array.from({ length: ROWS }, () => new Float32Array(BANDS));
+const base = Array.from({ length: BANDS }, (_, c) => colorAt(c / (BANDS - 1)));
+
+// voice ribbon: a translucent band over the 1.5-4 kHz columns
+const vc = [...Array(BANDS).keys()].filter(isVoice);
+const vx0 = X0 + vc[0] * (W + GAP), vx1 = X0 + vc[vc.length - 1] * (W + GAP) + W;
+const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(vx1 - vx0 + GAP, ROWS * DEPTH),
+  new THREE.MeshBasicMaterial({ color: VOICE, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide }));
+ribbon.rotation.x = -Math.PI / 2; ribbon.position.set((vx0 + vx1) / 2, 0.02, -(ROWS * DEPTH) / 2 + DEPTH / 2); scene.add(ribbon);
+
+// hit rings
+const rings = [];
+function hit() {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.05, 96), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(0, 0.05, 0); scene.add(m); rings.push({ m, t: 0 });
+}
+
+// ---- simulation of the demo bed (used when audio is not playing)
+function speaking(t) { return t > 1.5 && t < 30 && !(t > 17.2 && t < 18.4) && (Math.sin(t * 2.3) + Math.sin(t * 5.1)) > -1.2; }
+function sim(t, c) {
+  const x = c / (BANDS - 1), ph = (t % BEAT) / BEAT, bar = (t % (BEAT * 4)) / BEAT;
+  const E = t < 8 ? 0.38 : t < 17.4 ? 0.6 : t < 18 ? 0.04 : t < 30 ? 0.88 : 0.5;
+  let v = 0;
+  v += Math.exp(-((x - 0.08) ** 2) / 0.004) * (0.55 + 0.1 * Math.sin(t * 0.9));                       // sub drone
+  v += Math.exp(-((x - 0.32) ** 2) / 0.012) * (0.55 + 0.25 * Math.sin(t * 0.7 + c * 0.4));            // pad breathing
+  if (t >= 8) v += Math.exp(-((x - 0.5) ** 2) / 0.006) * 0.6 * Math.exp(-ph * 3.5);                   // pulse
+  if (t >= 18 && t < 30) {
+    const k = Math.min(Math.abs(bar), Math.abs(bar - 2.5)); v += Math.exp(-((x - 0.14) ** 2) / 0.004) * Math.exp(-k * 6);  // kick
+    v += (x > 0.82 ? 0.45 : 0) * Math.exp(-((t % (BEAT / 2)) / (BEAT / 2)) * 5);                    // hats
+  }
+  if (t >= 30) v += Math.exp(-((x - 0.7) ** 2) / 0.003) * 0.9 * Math.exp(-((t - 30) % 0.35) * 4);    // bell tag
+  v *= E;
+  if (isVoice(c) && speaking(t)) v *= 0.3;                                                            // speech dip
+  return Math.min(1, v + Math.random() * 0.025 * E);
+}
+
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < BANDS; c++) hist[r][c] = sim(Math.max(0, 9 - r / 30), c);  // first frame not empty
+
+// ---- audio
+const audio = new Audio("audio/bed_demo.mp3"); audio.crossOrigin = "anonymous"; audio.loop = true;
+let actx, analyser, fbuf;
+function initAudio() {
+  actx = new AudioContext(); analyser = actx.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0.72;
+  actx.createMediaElementSource(audio).connect(analyser); analyser.connect(actx.destination);
+  fbuf = new Uint8Array(analyser.frequencyBinCount);
+}
+function fromAudio(row) {
+  analyser.getByteFrequencyData(fbuf); const hz = actx.sampleRate / 2 / fbuf.length;
+  for (let c = 0; c < BANDS; c++) {
+    const lo = Math.max(1, Math.floor(freqOf(c - 0.5) / hz)), hi = Math.max(lo + 1, Math.ceil(freqOf(c + 0.5) / hz));
+    let s = 0; for (let i = lo; i < hi && i < fbuf.length; i++) s = Math.max(s, fbuf[i]);
+    row[c] = Math.pow(s / 255, 1.6) * (1 + c / BANDS * 0.8);
+  }
+}
+const btn = document.getElementById("play");
+btn.addEventListener("click", async () => {
+  if (!actx) initAudio();
+  if (audio.paused) { await actx.resume(); await audio.play(); } else audio.pause();
+  const on = !audio.paused; btn.setAttribute("aria-pressed", on);
+  document.getElementById("playIcon").innerHTML = on ? "&#10074;&#10074;" : "&#9654;";
+  document.getElementById("playText").textContent = on ? "Pause" : "Play the demo bed (32 s, rendered by Scorewright)";
+});
+
+// ---- loop
+const tmp = new THREE.Object3D(), col = new THREE.Color(), head = document.getElementById("head"), now = document.getElementById("now");
+let simT = 0, last = performance.now(), lastT = 0, acc = 0, lastSec = "";
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.position.set(0, w < 700 ? 15 : 11, w < 700 ? 24 : 17); camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+let mx = 0; addEventListener("pointermove", e => { mx = e.clientX / innerWidth - 0.5; });
+
+function frame(nowMs) {
+  const dt = Math.min(0.05, (nowMs - last) / 1000); last = nowMs;
+  const playing = analyser && !audio.paused;
+  const t = playing ? audio.currentTime % DUR : (simT = (simT + dt) % DUR);
+  if (t < lastT) lastT = 0;
+  if (lastT < 18 && t >= 18) hit();   // the impact in bed_demo.json
+  lastT = t;
+  acc += dt;
+  if (acc > 1 / 30 || reduce) {        // new spectrum row 30x per second
+    acc = 0; const row = hist.pop();
+    if (playing) fromAudio(row); else for (let c = 0; c < BANDS; c++) row[c] = sim(t, c);
+    hist.unshift(row);
+  }
+  let i = 0;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < BANDS; c++, i++) {
+    const v = hist[r][c], h = 0.06 + v * 7 * (1 - r / ROWS * 0.35);
+    tmp.position.set(X0 + c * (W + GAP) + W / 2, 0, -r * DEPTH); tmp.scale.set(1, h, 1); tmp.updateMatrix();
+    bars.setMatrixAt(i, tmp.matrix);
+    col.copy(isVoice(c) ? base[c].clone().lerp(VOICE, 0.55) : base[c]).multiplyScalar(0.25 + v * 1.25 * (1 - r / ROWS * 0.6));
+    bars.setColorAt(i, col);
+  }
+  bars.instanceMatrix.needsUpdate = true; bars.instanceColor.needsUpdate = true;
+  ribbon.material.opacity = speaking(t) ? 0.14 : 0.04;
+  for (let k = rings.length - 1; k >= 0; k--) {
+    const g = rings[k]; g.t += dt; g.m.scale.setScalar(1 + g.t * 14); g.m.material.opacity = Math.max(0, 0.9 - g.t * 0.8);
+    if (g.t > 1.2) { scene.remove(g.m); rings.splice(k, 1); }
+  }
+  camera.position.x += (mx * 6 - camera.position.x) * 0.03; camera.lookAt(0, 1.2, -ROWS * DEPTH * 0.35);
+  head.style.left = (t / DUR * 100) + "%";
+  const sec = SECTIONS.find(([a, b]) => t >= a && t < b);
+  const label = `${t.toFixed(1)} s · ${sec ? sec[2] : ""}${speaking(t) && !playing ? " · voice (simulated)" : ""}`;
+  if (label !== lastSec) { now.textContent = label; lastSec = label; }
+  renderer.render(scene, camera);
+  if (!reduce) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

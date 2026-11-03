@@ -1,0 +1,9 @@
+numpy
+scipy
+soundfile
+pretty_midi
+mido
+pyloudnorm
+pedalboard
+# optional: the "aac" engine (synth voices). Without it, use engine "gm" only.
+audio-as-code==0.5.0

@@ -1,0 +1,5 @@
+{
+ "fluidsynth": "C:\\tools\\fluidsynth\\bin\\fluidsynth.exe",
+ "sf2": "C:\\tools\\soundfonts\\GeneralUser-GS.sf2",
+ "aac": "C:\\tools\\venv\\Scripts\\aac.exe"
+}
