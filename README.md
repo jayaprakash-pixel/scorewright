@@ -5,7 +5,7 @@
 <h1 align="center">Scorewright</h1>
 
 <p align="center"><b>Claude composes. The tools render.</b><br>
-A Claude Code skill that writes an original score for your video, spots it to the picture and mixes it under your narration.</p>
+A Claude Code skill that writes an original score and sound-effects layer for your video, spots both to the picture and mixes them under your narration.</p>
 
 <p align="center">
   <a href="https://jayaprakash-pixel.github.io/scorewright/"><b>▶ Live 3D demo (Three.js) — play a real Scorewright render</b></a> ·
@@ -22,9 +22,22 @@ You give Claude a video. Claude watches it, decides **where** music starts, stop
 
 - **Stems** (`perc`, `bass`, `atmos`, `melodic`, `sfx`), a full mix, a no-percussion mix and `composition.mid`
 - **Narration-aware mix**: the bed sits 11–12.6 LU under your voice, ducks during words and carves 1.5–4 kHz out of the music
-- **QC report**: loudness, true peak, band energy, hit audibility, stems-sum check, spectrogram
+- **Sound effects**: 30+ synthesised effects and licensed samples, each synced to a frame and set against the voice
+- **QC report**: loudness, true peak, band energy, hit audibility, stems-sum check, SFX budget and levels, spectrogram
 
 The script has **no default style, tempo or key**. Every video gets its own music.
+
+## Sound effects, ambience and foley
+
+Scorewright also designs the **sound-effects layer**, with the same rule: Claude decides, the script renders.
+
+- **First it decides if the video needs effects at all**: `sfx_plan` = none / minimal / light / medium / heavy, by format and tone (a grief documentary gets none, a cartoon gets many). QC holds the count to that budget.
+- **Every effect needs a named job** (points at something, makes an action physical, places us, builds tension, lands a reveal or a joke) and is **synced to its frame**: never early, risers end on the moment, whooshes peak on it.
+- **30+ built-in synthesised effects**: UI (pop, click, blip, ding, chime, coin, notify, error, typing, shutter), designed (impact, boom, sub drop, riser, swell, reverse hit, heartbeat, tick, glitch, whoosh), foley-style thud, ambience beds (wind, rain, rumble, room tone, crickets), comedy (boing, slide whistle, record scratch, honk, sparkle). Audition all of them: `python scripts/scorewright.py sfx gallery.wav`.
+- **Real recordings** (doors, footsteps, crowds, vehicles) come in as licensed `sample` events, with a licence table (Freesound CC0/CC BY, Sonniss GDC, YouTube Audio Library, BBC RemArc, NASA).
+- **Levels against the voice**: each effect's `lu` is measured on its loudest 400 ms relative to the narration; QC fails any effect inside speech louder than -4 LU.
+
+The full craft guide (families, when to use each sound, comedy timing, mixing, licences) is [`references/sound-design.md`](references/sound-design.md); example: [`examples/sfx_demo.json`](examples/sfx_demo.json).
 
 ## Colour is sound
 
@@ -57,7 +70,7 @@ On the live page, bar height is energy, the grey ribbon lights up while the voic
 | 0 | Check tools | `python scripts/scorewright.py doctor` |
 | 1 | Facts | `python scripts/scorewright.py analyze video.mp4 work/ --words words.json` |
 | 2 | Watch | Claude reads the contact sheet and the timed words |
-| 3 | Spot | cue in/out, hit points on words and reveals, where silence is better |
+| 3 | Spot | cue in/out, hit points on words and reveals, where silence is better; SFX plan + events synced to frames |
 | 4 | Direction | genre, key/mode, BPM, palette, leitmotif, dynamic arc — each with a reason |
 | 5 | Score | Claude writes `score.json` ([format](references/score-format.md), [example](examples/bed_demo.json)) |
 | 6 | Render | `python scripts/scorewright.py render score.json out/v1` |

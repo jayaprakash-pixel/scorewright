@@ -5,7 +5,7 @@
  "cues": [
   {
    "id": "1M1", "start": 0.0, "end": 8.0, "bpm": 96, "key": "D", "mode": "dorian",
-   "fade_in": 1.5, "fade_out": 0.5, "loop_progression": true,
+   "fade_in": 1.5, "fade_out": 0.5, "hard_out": true, "loop_progression": true,
    "why": "Intro: pad and sub only, sets the calm, curious tone.",
    "progression": [["i", 8], ["IV", 8]],
    "tracks": [
@@ -38,6 +38,7 @@
    ]
   }
  ],
+ "sfx_plan": {"level": "minimal", "why": "Narrated explainer bed demo: one reveal, so one swell into one hit; nothing else."},
  "sfx": [
   {"type": "swell", "t": 17.4, "dur": 2.5, "gain_db": -14, "semi": 2},
   {"type": "impact", "t": 18.0, "gain_db": -10, "reverb": 0.4}

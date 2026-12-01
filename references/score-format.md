@@ -1,4 +1,4 @@
-# score.json format (Scorewright v1)
+# score.json format (Scorewright v2)
 
 Times: cue `start`/`end` in seconds (voice clock). Inside a cue, positions are **beats** from the cue start, or `"s:<seconds>"` (absolute, for word sync). Velocities 0-1.
 
@@ -14,7 +14,8 @@ Times: cue `start`/`end` in seconds (voice clock). Inside a cue, positions are *
    "progression": [["i", 8], ["IV", 4]],
    "tracks": [ { "name": "piano", "stem": "melodic", "engine": "gm", "inst": "piano", "play": "motif", ... } ]
  }],
- "sfx": [{"type": "impact", "t": 48.4, "gain_db": -11, "reverb": 0.4}],
+ "sfx_plan": {"level": "light", "why": "narrated explainer, graphics, one reveal"},   // none | minimal | light | medium | heavy
+ "sfx": [{"type": "impact", "t": 48.4, "lu": -2, "reverb": 0.4, "why": "the reveal, in a word gap"}],
  "mix": {"bed_lu_under_voice": 11, "duck_db": -4, "speech_dip_db": -5, "target_lufs": -18}
 }
 ```
@@ -42,7 +43,13 @@ Times: cue `start`/`end` in seconds (voice clock). Inside a cue, positions are *
 
 **aac inst ids** (`aac instruments`): guitar electric_guitar bass_guitar harp ukulele banjo violin viola cello double_bass piano electric_piano organ harpsichord flute clarinet saxophone oboe bassoon trumpet trombone french_horn tuba kick snare hat toms cymbal congas bongos tambourine marimba xylophone vibraphone glockenspiel bell timpani sine triangle pluck bass pad synthesizer drum_machine theremin mandolin kalimba celesta recorder acid_bass supersaw reese_bass fm_bass clavinet string_machine disco_bass trance_pluck fm_bell wavetable_pad sync_lead hoover sub_bass kick_808 kick_909 clap electronic_snare metal_hat open_hat electronic_ride fm_percussion. Optional `tone` dict passes aac tone controls.
 
-**sfx types:** impact, boom, sub_drop (start at t); riser, swell (END at t; `dur`); heartbeat, tick, glitch. Keys `gain_db`, `pan`, `reverb`, `semi` (swell pitch).
+**sfx (v2, full guide `references/sound-design.md`):** one event = `{"type", "t", ...}`; `t` = the sync point in film seconds (snap to a frame).
+- **types:** designed `impact boom sub_drop riser swell reverse_hit heartbeat tick glitch whoosh`; UI `pop click blip ding chime coin notify error typing shutter`; foley-style `thud typing`; ambience beds `wind rain rumble room_tone crickets`; comedy `boing slide_whistle record_scratch honk crickets sparkle`; `sample` (a licensed WAV). Audition: `PY SW sfx out.wav [types]`.
+- **sync:** most sounds START at `t`; `riser swell reverse_hit` END at `t`; `whoosh` PEAKS at `t`. `sync` (s) overrides: seconds of the sound before the sync point (for samples: where the slam is in the file).
+- **level:** `lu` = loudness of the loudest 400 ms relative to the voice (beds: integrated). Without a voice file the reference is `target_lufs + bed_lu_under_voice`. Legacy `gain_db` (peak-normalised, follows the bed) still works; use `lu` for new scores.
+- **keys:** `dur` (s; length for beds/typing/risers), `semi` (pitch), `dir` (slide_whistle up/down), `pan`, `reverb` 0-1, `hp`, `lp` (Hz), `fade_in`, `fade_out` (s), `why` (the job), sample: `file`, `trim` [a, b], `loop` + `dur`, `ambience` true (bed, not counted), `source` (origin + licence).
+- **SFX are placed after the bed calibration** (the bed level is measured on music alone) and are not ducked: set them with `lu`.
+- **`sfx_plan`** is required for QC `sfx_plan_ok`: events (beds excluded) must stay inside the level's budget (none 0; minimal 1/min, min 2; light 3/min, min 4; medium 6/min, min 8; heavy 12/min, min 15).
 
 **Cue keys (besides id/start/end/bpm/key/mode/progression/tracks):** `fade_in` (s), `fade_out` (s; the TAIL after `end`: notes stop at `end`, then the sound fades over `fade_out`), `gain_db` (whole cue), `env` [[film_sec, dB], ...] (one envelope for all tracks of the cue, in FILM seconds - use it for builds and slow fades), `hard_out` true (the cue ends on a sync point on purpose; QC does not flag it).
 
@@ -52,4 +59,4 @@ Times: cue `start`/`end` in seconds (voice clock). Inside a cue, positions are *
 
 **Level model:** each track is normalised to -20 LUFS, then the track `gain_db`, then the cue `gain_db` and cue `env`. With voice+words the whole bed is scaled to sit `bed_lu_under_voice` below the voice in speech regions; without, to `target_lufs`. Then the `ride` applies. If the result would pass -1 dBTP, the whole score is lowered and the log says so.
 
-**QC (qc.json):** `checks` (all must be true, incl. `no_abrupt_switch`), `cue_lufs` (level of every cue = the score's dynamic curve), `cue_level_range_lu`, `music_coverage_pct`, `transitions`, `warnings` (palette jump, hard switch, wall-to-wall music > 90 %, flat level < 4 LU on videos > 2 min). Fix every warning, or write the reason for it in `direction`.
+**QC (qc.json):** `checks` (all must be true, incl. `no_abrupt_switch`, `sfx_plan_ok`, `sfx_under_voice`), `sfx` (per event `lu_vs_voice`, `in_speech`, `ambience`), `sfx_count` / `sfx_budget` / `sfx_per_min`, `cue_lufs` (level of every cue = the score's dynamic curve), `cue_level_range_lu`, `music_coverage_pct`, `transitions`, `warnings` (palette jump, hard switch, wall-to-wall music > 90 %, flat level < 4 LU on videos > 2 min, no sfx_plan, SFX over budget, SFX loud inside speech, loud ambience, one SFX type 4x in 30 s). `music_coverage_pct` counts music only (not SFX or ambience). Fix every warning, or write the reason for it in `direction`.

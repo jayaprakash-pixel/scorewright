@@ -1,0 +1,39 @@
+{
+ "title": "SFX demo - explainer with a light, purposeful SFX layer",
+ "duration": 24.0,
+ "direction": "Demo of the SFX layer (no voice file here, so `lu` is measured against where a voice would sit: target_lufs + bed_lu_under_voice; the impact trips the true-peak guard, which lowers the whole score - normal for hits over a loud bed). A calm D-dorian pad bed. SFX plan 'medium' because the picture has on-screen UI: a typed headline, a click, a correct answer, one reveal. Each event has a named job in 'why'. No whoosh on cuts. Room tone keeps the dry ending alive.",
+ "sfx_plan": {"level": "medium", "why": "Screen-recording style explainer: UI actions on screen are real events; one reveal; no comedy."},
+ "cues": [
+  {
+   "id": "1M1", "start": 0.0, "end": 14.0, "bpm": 90, "key": "D", "mode": "dorian",
+   "fade_in": 1.5, "fade_out": 0.4, "hard_out": true, "loop_progression": true,
+   "why": "Calm bed under the setup; stops just before the reveal so the hit lands in a clean gap.",
+   "progression": [["i", 8], ["IV", 8]],
+   "tracks": [
+    {"name": "pad", "stem": "atmos", "engine": "gm", "inst": "slow_strings", "play": "chords", "octave": 3, "vel": 0.45, "reverb": 0.6, "lp": 3000, "gain_db": -2},
+    {"name": "sub", "stem": "bass", "engine": "gm", "inst": "synth_bass", "play": "drone", "octave": 1, "vel": 0.5, "lp": 180, "gain_db": -4}
+   ]
+  },
+  {
+   "id": "1M2", "start": 14.0, "end": 21.0, "bpm": 90, "key": "D", "mode": "dorian",
+   "fade_in": 0.0, "fade_out": 2.5, "loop_progression": true,
+   "why": "After the reveal: same palette, one octave higher, then a tail-out into a dry ending.",
+   "progression": [["i", 4], ["bVII", 4]],
+   "tracks": [
+    {"name": "pad", "stem": "atmos", "engine": "gm", "inst": "slow_strings", "play": "chords", "octave": 4, "vel": 0.5, "reverb": 0.6, "lp": 3500, "gain_db": -2},
+    {"name": "sub", "stem": "bass", "engine": "gm", "inst": "synth_bass", "play": "drone", "octave": 1, "vel": 0.5, "lp": 180, "gain_db": -4}
+   ]
+  }
+ ],
+ "sfx": [
+  {"type": "room_tone", "t": 0.0, "dur": 24.0, "lu": -28, "fade_in": 1.0, "fade_out": 1.0, "why": "keeps the dry ending from sounding dead"},
+  {"type": "pop", "t": 1.0, "lu": -8, "why": "title card appears"},
+  {"type": "typing", "t": 3.0, "dur": 2.2, "lu": -10, "pan": 0.1, "why": "headline types on screen 3.0-5.2"},
+  {"type": "click", "t": 6.5, "lu": -8, "why": "cursor clicks 'Run'"},
+  {"type": "ding", "t": 9.0, "lu": -7, "reverb": 0.3, "why": "correct answer turns green"},
+  {"type": "riser", "t": 14.0, "dur": 2.0, "lu": -8, "why": "builds into the reveal; ENDS on 14.0"},
+  {"type": "impact", "t": 14.0, "lu": -2, "reverb": 0.4, "why": "the reveal, in a speech-free gap"},
+  {"type": "chime", "t": 18.5, "lu": -7, "why": "success state on screen"}
+ ],
+ "mix": {"target_lufs": -18}
+}
