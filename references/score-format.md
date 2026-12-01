@@ -44,4 +44,12 @@ Times: cue `start`/`end` in seconds (voice clock). Inside a cue, positions are *
 
 **sfx types:** impact, boom, sub_drop (start at t); riser, swell (END at t; `dur`); heartbeat, tick, glitch. Keys `gain_db`, `pan`, `reverb`, `semi` (swell pitch).
 
-**Level model:** each track is normalised to -20 LUFS, then `gain_db` applies, so relative balance is set by `gain_db` alone. With voice+words the whole bed is scaled to sit `bed_lu_under_voice` below the voice in speech regions; without, to `target_lufs`. Gain never pushes true peak above -1 dBTP.
+**Cue keys (besides id/start/end/bpm/key/mode/progression/tracks):** `fade_in` (s), `fade_out` (s; the TAIL after `end`: notes stop at `end`, then the sound fades over `fade_out`), `gain_db` (whole cue), `env` [[film_sec, dB], ...] (one envelope for all tracks of the cue, in FILM seconds - use it for builds and slow fades), `hard_out` true (the cue ends on a sync point on purpose; QC does not flag it).
+
+**Segue (cue to cue without a seam):** start the next cue 1-3 s BEFORE the previous `end`, give it `fade_in` 1.5-3 s, and give the previous cue `fade_out` 2-4 s. Keep at least one shared instrument (or a spine cue under both). QC `transitions` reports gap/overlap, shared instruments, key and tempo changes for every hand-over.
+
+**Score key `ride`:** [[film_sec, dB], ...] = the music fader (the dubbing mixer's hand), applied after the bed calibration. Raise it (+3 to +8 dB) only where nobody speaks ("music up"); bring it back to 0 dB about 0.5 s before the next word. In speech keep it <= 0 dB. Linear in dB between points; before the first point = first value, after the last = last value.
+
+**Level model:** each track is normalised to -20 LUFS, then the track `gain_db`, then the cue `gain_db` and cue `env`. With voice+words the whole bed is scaled to sit `bed_lu_under_voice` below the voice in speech regions; without, to `target_lufs`. Then the `ride` applies. If the result would pass -1 dBTP, the whole score is lowered and the log says so.
+
+**QC (qc.json):** `checks` (all must be true, incl. `no_abrupt_switch`), `cue_lufs` (level of every cue = the score's dynamic curve), `cue_level_range_lu`, `music_coverage_pct`, `transitions`, `warnings` (palette jump, hard switch, wall-to-wall music > 90 %, flat level < 4 LU on videos > 2 min). Fix every warning, or write the reason for it in `direction`.

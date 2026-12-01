@@ -7,6 +7,41 @@
 - Hit only the 2-4 moments that carry the story. Hitting everything is "mickey-mousing" and cheapens it.
 - Speech-dense explanation: lower density (fewer layers, longer notes, no melody in the 1-4 kHz voice band). Gaps and visual-only shots: the music may speak.
 
+## 1b. Plan the silence first (documentary / long-form)
+- Spot the film WITHOUT music first. Mark the passages that stay dry, the moments a cue drops out, and where narration or natural sound alone carries a transition. Silence is a planned decision, not what is left after cutting cues.
+- Leave a scene dry when the words or the picture already carry the weight (a loss, an injustice, an admission). A cue that comes in right after a painful line turns it into a "finished" beat too early. Let the audience sit with it for a few seconds of nothing.
+- Cut the music when the emotion ends, then tell the next facts dry. Do not keep a bed running "to fill" space: wall-to-wall music numbs, and every later cue means less.
+- After a silence, the first note carries great weight. Bring music back with less (one sustained colour, a quiet pulse, a fragment of the theme), on the image whose meaning it should frame (a face, an archive image, a change of place).
+- Silence is strongest when it is noticed: a sudden drop-out inside an active passage marks a climax or a shock.
+- Silence can manipulate too: do not drop out before a statement only to make it sound suspicious.
+- Long-form documentary: music under roughly 50-75 % of the running time, never "everywhere". QC `music_coverage_pct` reports it.
+
+## 1c. One score, not many videos (transitions)
+- A score is one voice. Keep ONE core palette for the whole film (e.g. strings + piano + low drone). Give each chapter its colour by changing DENSITY, REGISTER, mode and rhythm, and by adding one guest colour - not by swapping the whole instrument set. A full palette swap at a cut makes the viewer feel that a new video has started.
+- Fewest themes possible, repeated often (Berklee): the ear follows the theme through all changes.
+- Hand-overs:
+  - **Segue:** the next cue enters under the tail of the previous one (overlap 1-3 s); share an instrument or a held note.
+  - **Common tone / pivot:** hold one note of the old chord as a note of the new one; prefer the same tonal centre (change mode, not root) or a close key (relative, a 3rd, a 5th).
+  - **Spine:** a sustained drone/pad cue that runs under several cues (a chapter or a whole act) and keeps the film glued while the colour changes above it.
+  - **Tail-out:** most cues end on a long held note that fades; the exit goes unnoticed. Fade-out-by-repeat (pop style) is not used for underscore.
+  - **Hard out:** only on a real sync point (an impact, the word "nothing", a cut to black), on purpose (`hard_out: true`).
+- Music that crosses a scene change should NOT put a downbeat or a new section on the cut; that underlines the seam. Change the music on a story turn (a line, a reveal), a little before or after the picture cut.
+- Tempo and meter changes should be as imperceptible as possible; change tempo only at a new cue, with a tail between them.
+- Chapter cuts: carry the music over the chapter card (an L-cut of music), or let the old cue tail out into a clean silence and start the new chapter dry. Never stop one cue and start a different-sounding one on the same frame.
+
+## 1d. Dynamics: the fader is a storytelling tool
+- Music is not one volume. Plan a level curve across the film (QC `cue_lufs`). Contrast makes the big moments big.
+- Size follows the picture: wide shots, exteriors, scale = bigger music; close-ups, documents, interiors, narration = smaller (Berklee: E.T., Jurassic Park).
+- Under narration: the bed (11-12.6 LU under the voice). Where narration stops and the picture tells the story (a march, a battle, a reveal, a montage): "music up" with `ride` +3 to +8 dB; the music carries the scene without words, like a fight or a chase in a feature film. Ride it back down 0.5 s before the next word.
+- Builds: start small and grow by adding layers (ostinato, low pulse, then strings, then percussion) and with `cresc` / cue `env`; peak once, on the moment that matters; then release (drop to one sound, or to silence).
+- Tension does not always need a pulse: a held silence or a single low note can hold more suspense than a drone.
+- Do not "protect" the audience with comfort music too quickly after a hard moment; decide how long they stay with it dry.
+
+## 1e. The main title
+- The title is the film's first promise. Give it time: the music builds under the opening, the title arrives on the soft sync point (the end of a phrase or the first statement of the main theme), and it HOLDS long enough to be read twice and felt (about 4-8 s in a long-form documentary), then dissolves.
+- The main theme's first clear statement belongs to the title. Let the title cue's tail run into the next scene (or into a planned silence) - do not cut it when the title leaves.
+- Picture and music land together: title fade-in on the swell's arrival, hold through the theme, fade-out with the tail. The title needs its own speech-free window: ask the editor for it (insert a pause in the narration) instead of squeezing it into a 2-3 s gap.
+
 ## 2. Leitmotif (one idea = one musical cell)
 - 3-5 notes, a clear rhythm, one strong interval. End on a non-tonic degree when the idea is a question.
 - Develop it with the story: original (introduce) -> fragment (doubt) -> one note changed / reharmonised (change, twist) -> augmented on a warmer instrument (meaning understood) -> echo at the end (memory).
@@ -71,3 +106,4 @@ Does the music match the subject and arc? Does each cue start/stop at a story re
 
 ## Sources
 Karlin & Wright, *On the Track* (Routledge, 2nd ed.) - spotting, timing, hit points; Berklee Online film-scoring curriculum pages (berklee.edu, online.berklee.edu) - spotting sessions, leitmotif, scoring to picture; EBU R128 / ITU-R BS.1770 (loudness); composer interviews and analyses are summaries of public commentary, not transcriptions.
+Added 2026-11-30 (sections 1b-1e): S. McMahon, "Film Scoring Concepts You Need to Know" (Berklee Online Take Note) - hard outs vs tail outs, sync points, size of music vs shot size, fewest themes repeated often; R. Hoffmann, "Scene Change Transition Cues" and "Musical Silence" (robin-hoffmann.com) - no downbeats on the cut, extend a cue over the change, noticeable silence; K. Joseph, "Using Silence in Documentary Scores" (kenjosephmusic.com, 2026) - plan silence in spotting, the first note after silence, contrast, do not comfort too soon; Film Editing Pro, "Music Editing Timing Tips" (2020) - play a scene dry, start music at moments of importance, align the peak; W. Roberts, "What a Film Score Does" (filmmakergenius.com, 2026) - unity, silence as a job; StudioBinder, "What is a Sound Bridge" (2023) - music bridges; Sonilo, "Documentary Music" guide (2026) - cue sheet with in/out per scene, density vs level under narration; F. Leitão, "What Is an Ostinato" (2025) - builds by layering.

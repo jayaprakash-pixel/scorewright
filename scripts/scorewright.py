@@ -361,6 +361,9 @@ def cmd_render(a):
             if fx: x = Pedalboard(fx)(x.T.astype(np.float32), SR).T
             x = pan(x, tr.get("pan", 0)) * db(tr.get("gain_db", 0))
             if "env" in tr: x = x * env_db(tr["env"], len(x), SR * spb, 0)[:, None]      # [[beat, dB], ...]
+            # cue level: one gain for the whole cue + an envelope in FILM seconds (builds / fades shared by all tracks)
+            x = x * db(cue.get("gain_db", 0))
+            if "env" in cue: x = x * env_db(cue["env"], len(x), SR, c0)[:, None]          # [[film_sec, dB], ...]
             # cue window: fade in, notes stop at end, tail fades over fade_out
             n = min(len(x), cue_len + int(fo * SR), N - c0); x = x[:n].copy(); idx = np.arange(n) / SR
             w = np.ones(n)
@@ -398,9 +401,17 @@ def cmd_render(a):
         g = (loud(voice[sel]) - mix.get("bed_lu_under_voice", 11)) - loud(music[sel])
     else: g = mix.get("target_lufs", -18) - loud(music)
     gain = db(g)
-    tp = true_peak(music * gain)
-    if tp > -1.0: gain *= db(-1.0 - tp)   # never clip; report it
     for s in bus: bus[s] = bus[s] * gain
+    # the RIDE = the dubbing mixer's music fader in FILM seconds, after the bed calibration.
+    # Raise it only in speech-free passages ("music up"); in speech keep it <= 0 dB (QC bed_gap_ok guards the voice).
+    if score.get("ride"):
+        r = env_db(score["ride"], N, SR, 0)[:, None]
+        for s in ("perc", "bass", "atmos", "melodic"): bus[s] = bus[s] * r
+    music = sum(bus.values())
+    tp = true_peak(music)
+    if tp > -1.0:                          # never clip; scale everything down and report it in the log
+        for s in bus: bus[s] = bus[s] * db(-1.0 - tp)
+        log.append(f"   true-peak guard: whole score lowered {tp + 1.0:.1f} dB (ride or hits too hot)")
     music = sum(bus.values())
     W = lambda p, x: sf.write(os.path.join(out, p), np.clip(x, -1, 1), SR, subtype="PCM_24")
     for s in STEMS: W(f"stems/{s}.wav", bus[s])
@@ -449,12 +460,38 @@ def cmd_qc(a):
             reg = speech_regions(wp); v = sf.read(pv, dtype="float32")[0] - m
             sel = np.concatenate([np.arange(int(s * SR), min(len(m), int(e * SR))) for s, e in reg])
             q["voice_minus_bed_lu_in_speech"] = round(loud(v[sel]) - loud(m[sel]), 1)
+    # dynamics: one loudness per cue (the score's level curve) + how much of the film carries music
+    win = lambda s, e: m[max(0, int(s * SR)):max(0, int(e * SR))]
+    cues = sorted(score["cues"], key=lambda c: c["start"])
+    q["cue_lufs"] = {c["id"]: round(loud(win(c["start"], c["end"])), 1) for c in cues if c["end"] - c["start"] >= .5}
+    lv = [v for v in q["cue_lufs"].values() if v > -70]
+    q["cue_level_range_lu"] = round(max(lv) - min(lv), 1) if lv else 0
+    q["music_coverage_pct"] = round(100 * float((fr_db > -50).mean()), 1) if len(fr_db) else 0
+    # transitions: how each cue hands over to the next (gap < 0 = overlap / segue)
+    inst = lambda c: {str(t.get("inst", t.get("kit"))) for t in c["tracks"] if not t.get("mute")}
+    q["transitions"], warn = [], []
+    for a, b in zip(cues, cues[1:]):
+        fo, fi = a.get("fade_out", 1.5), b.get("fade_in", 0.0)
+        t = {"from": a["id"], "to": b["id"], "at": b["start"], "gap_s": round(b["start"] - (a["end"] + fo), 2),
+             "tail_out_s": fo, "fade_in_s": fi, "shared_inst": sorted(inst(a) & inst(b)),
+             "key_change": f"{a.get('key')} {a.get('mode')} -> {b.get('key')} {b.get('mode')}" if (a.get("key"), a.get("mode")) != (b.get("key"), b.get("mode")) else "",
+             "bpm_change": a["bpm"] != b["bpm"]}
+        touching = -0.2 < b["start"] - a["end"] < 0.6                   # the next cue starts as this one stops
+        t["abrupt"] = bool(touching and not a.get("hard_out") and fo < 0.8 and fi < 0.5)
+        if touching and not t["shared_inst"] and not a.get("hard_out"):
+            warn.append(f"{a['id']}->{b['id']} @{b['start']}s: palette jump (no shared instrument) - feels like a new video unless the story turns here; add a spine layer or overlap")
+        if t["abrupt"]: warn.append(f"{a['id']}->{b['id']} @{b['start']}s: hard switch (short tail + short fade-in) - segue (overlap 1-3 s) or mark hard_out if intended")
+        q["transitions"].append(t)
+    if q["music_coverage_pct"] > 90 and len(m) / SR > 120: warn.append(f"music under {q['music_coverage_pct']}% of the film - wall-to-wall; plan dry passages")
+    if lv and len(m) / SR > 120 and q["cue_level_range_lu"] < 4: warn.append(f"cue levels span only {q['cue_level_range_lu']} LU - one volume all the way; use ride/cue gain for contrast")
+    q["warnings"] = warn
     run(["ffmpeg", "-y", "-v", "error", "-i", os.path.join(out, "full_soundtrack.wav"), "-lavfi", "showspectrumpic=s=1200x400:legend=1:scale=log", os.path.join(out, "spectrogram.png")])
     tgt = score.get("mix", {}).get("bed_lu_under_voice", 11)
     q["checks"] = {"no_clipping": q["clipped_samples"] == 0, "true_peak_le_-1": q["true_peak_dbtp"] <= -1.0,
                    "stems_sum_ok": q["stems_sum_error_db"] < -60,
                    "bed_gap_ok": abs(q.get("voice_minus_bed_lu_in_speech", tgt) - tgt) <= 1.5,
-                   "sub_not_dominant": q["band_energy_pct"]["sub_lt60"] < 45}
+                   "sub_not_dominant": q["band_energy_pct"]["sub_lt60"] < 45,
+                   "no_abrupt_switch": not any(t["abrupt"] for t in q["transitions"])}
     J = lambda o: round(o.item(), 2) if isinstance(o.item(), float) else o.item(); json.dump(q, open(os.path.join(out, "qc.json"), "w"), indent=1, default=J); print(json.dumps(q, indent=1, default=J))
 
 # ------------------------------------------------------------------ analyze / fit
