@@ -419,8 +419,13 @@ def env_db(points, n, sr_per_unit, off):
     xs = np.array([p[0] for p in points]) * sr_per_unit - off; ys = np.array([p[1] for p in points], float)
     return db(np.interp(np.arange(n), xs, ys))
 
-def true_peak(x):
-    return 20 * np.log10(np.abs(resample_poly(x, 4, 1, axis=0)).max() + 1e-12)
+def true_peak(x, block=SR * 30, pad=256):
+    # chunked 4x oversampling: same peak, bounded memory on long films
+    m = 0.0
+    for i in range(0, len(x), block):
+        seg = x[max(0, i - pad):i + block + pad]
+        m = max(m, float(np.abs(resample_poly(seg, 4, 1, axis=0)).max()))
+    return 20 * np.log10(m + 1e-12)
 
 def speech_regions(words_path, gap=.35):
     w = json.load(open(words_path, encoding="utf-8")); w = w["words"] if isinstance(w, dict) else w
@@ -502,7 +507,7 @@ def cmd_render(a):
         duck = 1 - e * (1 - db(mix.get("duck_db", -5))); dip = e * (1 - db(mix.get("speech_dip_db", -5)))
         bp = butter(2, [1500 / (SR / 2), 4000 / (SR / 2)], "band", output="sos")
         for s in ("perc", "bass", "atmos", "melodic"):
-            x = bus[s]; band = sosfiltfilt(bp, x, axis=0); bus[s] = ((x - band * dip[:, None]) * duck[:, None]).astype(np.float32)
+            x = bus[s]; band = np.stack([sosfiltfilt(bp, x[:, c]).astype(np.float32) for c in range(x.shape[1])], 1); bus[s] = ((x - band * dip[:, None]) * duck[:, None]).astype(np.float32)
     music = sum(bus.values())   # the sfx bus is still empty here: the bed is calibrated on music alone
     # level: bed X LU under the voice (measured where speech is), else standalone target
     if voice is not None and reg:
