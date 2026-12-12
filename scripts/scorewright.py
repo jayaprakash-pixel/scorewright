@@ -607,11 +607,17 @@ def cmd_qc(a):
              "tail_out_s": fo, "fade_in_s": fi, "shared_inst": sorted(inst(a) & inst(b)),
              "key_change": f"{a.get('key')} {a.get('mode')} -> {b.get('key')} {b.get('mode')}" if (a.get("key"), a.get("mode")) != (b.get("key"), b.get("mode")) else "",
              "bpm_change": a["bpm"] != b["bpm"]}
-        touching = -0.2 < b["start"] - a["end"] < 0.6                   # the next cue starts as this one stops
-        t["abrupt"] = bool(touching and not a.get("hard_out") and fo < 0.8 and fi < 0.5)
-        if touching and not t["shared_inst"] and not a.get("hard_out"):
+        gap = b["start"] - a["end"]
+        # kind: hard = cut on purpose (hard_out); dip = the outgoing tail has finished before the next cue starts
+        # (fade out, then fade in); segue = the next cue starts while the tail still plays (crossfade)
+        kind = "hard" if a.get("hard_out") else "dip" if gap >= fo - .05 else "segue"
+        t["kind"] = kind
+        touching = -0.2 < gap < 0.6                                     # the next cue starts as this one stops
+        t["abrupt"] = bool((kind == "dip" and min(fo, fi) < 1.0) or (kind == "segue" and fi < 0.5))
+        if touching and not t["shared_inst"] and kind != "hard":
             warn.append(f"{a['id']}->{b['id']} @{b['start']}s: palette jump (no shared instrument) - feels like a new video unless the story turns here; add a spine layer or overlap")
-        if t["abrupt"]: warn.append(f"{a['id']}->{b['id']} @{b['start']}s: hard switch (short tail + short fade-in) - segue (overlap 1-3 s) or mark hard_out if intended")
+        if kind == "dip" and t["abrupt"]: warn.append(f"{a['id']}->{b['id']} @{b['start']}s: music cut (fade-out {fo}s, fade-in {fi}s) - give the outgoing cue fade_out >= 1 s and the incoming cue fade_in >= 1 s, or mark a segue (overlap) / hard_out if intended")
+        if kind == "segue" and t["abrupt"]: warn.append(f"{a['id']}->{b['id']} @{b['start']}s: hard switch (short tail + short fade-in) - segue (overlap 1-3 s) or mark hard_out if intended")
         q["transitions"].append(t)
     if q["music_coverage_pct"] > 90 and len(m) / SR > 120: warn.append(f"music under {q['music_coverage_pct']}% of the film - wall-to-wall; plan dry passages")
     if lv and len(m) / SR > 120 and q["cue_level_range_lu"] < 4: warn.append(f"cue levels span only {q['cue_level_range_lu']} LU - one volume all the way; use ride/cue gain for contrast")
