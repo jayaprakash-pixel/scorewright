@@ -53,7 +53,11 @@ Times: cue `start`/`end` in seconds (voice clock). Inside a cue, positions are *
 
 **Cue keys (besides id/start/end/bpm/key/mode/progression/tracks):** `fade_in` (s), `fade_out` (s; the TAIL after `end`: notes stop at `end`, then the sound fades over `fade_out`), `gain_db` (whole cue), `env` [[film_sec, dB], ...] (one envelope for all tracks of the cue, in FILM seconds - use it for builds and slow fades), `hard_out` true (the cue ends on a sync point on purpose; QC does not flag it).
 
-**Segue (cue to cue without a seam):** start the next cue 1-3 s BEFORE the previous `end`, give it `fade_in` 1.5-3 s, and give the previous cue `fade_out` 2-4 s. Keep at least one shared instrument (or a spine cue under both). QC `transitions` reports gap/overlap, shared instruments, key and tempo changes for every hand-over.
+**Segue (cue to cue without a seam):** start the next cue 1-3 s BEFORE the previous `end`, give it `fade_in` 1.5-3 s, and give the previous cue `fade_out` 2-4 s. Keep at least one shared instrument (or a spine cue under both).
+
+**Fade out, then fade in (dip, a clean track change):** the previous cue's tail finishes first, then the next cue fades in. Set the previous cue `fade_out` 1.5-3 s, the next cue `fade_in` 1.5-3 s, and start the next cue at or after `previous.end + fade_out` (a short silence between them is fine). Both fades must be >= 1 s. QC `transitions[].kind` = `dip` | `segue` | `hard`; a dip with a fade under 1 s, or a segue whose incoming fade is under 0.5 s, is a warning (`music cut` / `hard switch`).
+
+QC `transitions` reports kind, gap/overlap, shared instruments, key and tempo changes for every hand-over.
 
 **Score key `ride`:** [[film_sec, dB], ...] = the music fader (the dubbing mixer's hand), applied after the bed calibration. Raise it (+3 to +8 dB) only where nobody speaks ("music up"); bring it back to 0 dB about 0.5 s before the next word. In speech keep it <= 0 dB. Linear in dB between points; before the first point = first value, after the last = last value.
 

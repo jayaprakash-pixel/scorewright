@@ -21,6 +21,7 @@
 - Fewest themes possible, repeated often (Berklee): the ear follows the theme through all changes.
 - Hand-overs:
   - **Segue:** the next cue enters under the tail of the previous one (overlap 1-3 s); share an instrument or a held note.
+  - **Fade out, then fade in (dip):** the outgoing cue fades out fully (fade_out 1.5-3 s) and only then the incoming cue fades in (fade_in 1.5-3 s), starting at or after the end of that tail. Use it when the story changes track and the palette changes too. Both fades must be at least 1 s, or QC flags a music cut.
   - **Common tone / pivot:** hold one note of the old chord as a note of the new one; prefer the same tonal centre (change mode, not root) or a close key (relative, a 3rd, a 5th).
   - **Spine:** a sustained drone/pad cue that runs under several cues (a chapter or a whole act) and keeps the film glued while the colour changes above it.
   - **Tail-out:** most cues end on a long held note that fades; the exit goes unnoticed. Fade-out-by-repeat (pop style) is not used for underscore.
