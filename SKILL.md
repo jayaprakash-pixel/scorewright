@@ -1,43 +1,60 @@
 ---
 name: scorewright
-description: Compose and produce the whole soundtrack for a video except the voice - original film score or background bed AND the sound-effects layer (UI pops/clicks/dings, hits, risers, foley-style thuds and typing, ambience and room tone, comedy/cartoon effects, licensed real recordings). Watch and spot the video, decide whether it needs music and SFX at all and how much, choose a musical identity (genre, key/mode, BPM, instruments, leitmotif), write a score.json, render real instruments (FluidSynth + GeneralUser GS, audio-as-code synths, 30+ synthesised effects), sync every effect to its frame, mix under the narration (ducking + speech dip, bed X LU under the voice, effects measured against the voice) and deliver stems, MIDI, previews and QC. Use for "score this video", "compose music for", "background music for my short", "add sound effects", "sound design this video", "SFX for my video", "ambience", "scorewright", "make a soundtrack", or any request for original music or sound effects timed to a video.
+description: Score and sound-design video from its visuals, dialogue, existing audio and intended audience impact. Use for Scorewright, composing original music or a background bed, spotting and syncing cues, SFX, foley, ambience, soundtracks, scoring to picture, comedy timing, or reviewing and revising a mix against the edit. Watch and listen before composing, plan silence, write score.json, render with FluidSynth or audio-as-code, and audition the result with picture. Preserve original voices. Deliver requested stems, MIDI, previews and QC.
 ---
 
-# Scorewright - Claude composes and sound-designs, the tools render
+# Scorewright - score the scene
 
-**Rule zero:** Claude makes every creative decision in `score.json` and writes the reason (`direction`, cue `why`). The script has no default style, BPM, key or progression. Never reuse the last score as a template; start from the video.
+**Start with the audience.** Watch and listen before choosing a style. Identify what changes for the viewer, what the original audio already accomplishes, and what the added layer should contribute. Read [Picture and sound](references/picture-and-sound.md) for spotting and listening checks. Use this process even when the user only asks for background music. For audio-only commissions, use the available sound and brief without inventing visuals.
+
+Make creative decisions in `score.json` and explain them in `direction` and cue or effect `why`. Keep scene observations and protected dry passages in `spotting.md`. Start fresh for each project. The tools measure and render. The agent interprets the scene.
 
 `PY` = a Python 3.10+ with `requirements.txt` installed. `SW` = `<this folder>/scripts/scorewright.py`.
-Before the first render on a machine, run `PY SW doctor`. If it says `MISSING`, follow `README.md` > Install, then stop and tell the user.
+Run `PY SW doctor` before rendering. Locate installed environments and tools first. See README.md for setup. Missing instruments do not block spotting, listening or other available engines.
+
+On this Windows workstation, if present, use the following in PowerShell for the session. Preserve existing user overrides.
+
+```powershell
+$py = 'C:/whitenoise/video-tools/venvs/music/Scripts/python.exe'
+if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+    $env:Path = (Get-Item C:/whitenoise/vdo_editor/deps/ffmpeg/*/bin | Select-Object -First 1).FullName + ';' + $env:Path
+}
+if (!$env:SCOREWRIGHT_FLUIDSYNTH) {
+    $env:SCOREWRIGHT_FLUIDSYNTH = (Get-Item C:/whitenoise/video-tools/music/fluidsynth/*/bin/fluidsynth.exe | Select-Object -First 1).FullName
+}
+if (!$env:SCOREWRIGHT_SF2) { $env:SCOREWRIGHT_SF2 = 'C:/whitenoise/video-tools/music/sf/GeneralUser-GS.sf2' }
+```
+
+For an entirely dry decision, document what to preserve and skip music rendering. The renderer expects a nonempty cues list. The listening helper runs separately from the renderer.
 
 ## Runbook (QUICKSTART)
 | # | Step | Command / action | Done when |
 |---|---|---|---|
 | 0 | Check | `PY SW doctor` | prints `ready` |
 | 1 | Facts | `PY SW analyze <video> <work> --words <words.json>` (or `--voice`) | `facts.json` (duration, cuts, speech regions, timed words) + `contact.jpg` |
-| 2 | Watch | Read `contact.jpg` (tile i = t i*step) and the timed words; read the script/storyboard if any | You can state message, audience feeling, emotional arc |
-| 3 | Spot | Spot WITHOUT music first: mark dry passages, drop-outs and "music up" passages (no speech, picture tells the story). Then write the spotting table: cue in/out, hit points (word times, reveals, turns), how each cue hands over to the next (segue / dip = fade out then fade in / tail-out / hard out), emotion per section (dominant + secondary + intensity), level per section | Every cue start/hit is a measured time; every hand-over has a method; silence is planned |
+| 2 | Watch and listen | Review moving picture and source audio in order. Use contact sheets and timed words to navigate. Replay decisive windows with context. See `scripts/scene_review.py` in the linked guide. | Observed action, audible evidence and intended viewer change at each turn |
+| 3 | Spot | Write the scene table in `spotting.md` before composing. Mark protected dialogue, source effects and dry space first. Pick the lead, sync or delayed response, level and handover for each cue (segue / dip = fade out then fade in / tail-out / hard out). | A specific reason and observable test for each musical choice, including silence |
 | 3b | SFX | Decide `sfx_plan` level (none / minimal / light / medium / heavy) with a reason; list visible events; keep only events with a named job; sync each to its frame (`t = frame / fps`); choose type + `lu`. Use `references/sound-design.md` | `sfx_plan` written; every event has `why`; count inside budget |
 | 4 | Direction | Choose identity with reasons: genre blend, key/mode, BPM per cue, palette, leitmotif (+ how it transforms), dynamic arc. Use `references/craft.md` | Written into `direction` |
-| 5 | Score | Write `score.json` (`references/score-format.md`, example `examples/bed_demo.json`). Start each cue ON its hit point; use `s:<sec>` to place notes on words; `PY SW fit <times>` only to test one tempo inside a cue | Valid JSON |
+| 5 | Score | Use `references/score-format.md` and `examples/bed_demo.json` for syntax. Use measured cue bounds and `s:<sec>` anchors for story beats. Test tempo fit with `PY SW fit <times>`. | Valid JSON, each cue tied to the current cut |
 | 6 | Render | `PY SW render score.json <out>` | stems, full, no_percussion, composition.mid, previews, SCORE_NOTES.md, qc.json, spectrogram.png |
 | 7 | QC | Read `qc.json` + `spectrogram.png`; fix and re-render (new out folder per version) | all `checks` true (incl. `no_abrupt_switch`, `sfx_plan_ok`, `sfx_under_voice`); every hit `rise_db` >= 3; no unintended silences; every `warnings` line fixed or justified in `direction`; `cue_lufs` shows the planned level curve |
-| 8 | Listen | The user listens to `preview_with_voice.mp3`. Claude cannot hear: say so, report the numbers, ask what to change | User approves |
-| 9 | Deliver | Hand `full_soundtrack.wav` (already X LU under the raw voice, drop in at 0 dB) or the stems to the user's editor | - |
+| 8 | Audition | Watch and listen to the mixed result in sync. Compare key turns with and without the added layer at matched dialogue level. Revise and replay weak transitions. | Record versions heard, timestamps, what improved or failed and any gaps. Check the complete final mix when available. |
+| 9 | Deliver | Supply requested tracks and succinct listening notes. Confirm which source sounds the editor must retain. | Check sync and avoid doubling any embedded audio |
 
-## FIRST DECISION: bed or score
-- **Explainer / narrated video (speech nearly continuous) = BED.** No melody, no leitmotif, no tune under speech. Use pulse, texture, slow harmony, sub only. Energy changes at section borders; 2-3 hits/drop-outs on real reveals; identity comes from timbre/rhythm, not a tune. A short tune only where there is NO speech (intro before the first word, last 1-2 s after the final word).
-- **Film / documentary with real speech-free stretches = SCORE.** Leitmotif and melody live in those gaps.
+## Choose bed, score or silence by scene
+- **Explanations and dense speech.** Start with a sparse bed or silence. Let a motif speak when the picture takes over. Leave room for a creator reaction or a meaningful pause even in comedy.
+- **Film and documentary.** Develop themes through viewpoint changes. Speech gaps can belong to footsteps, anticipation or quiet. Let the scene decide.
 - A melody under explanation is a second voice: the viewer must choose, and the explanation loses.
 
 ## Long-form documentary rules (research 2026-11-30, `references/craft.md` 1b-1e)
-- **Silence is planned first.** Music under about 50-75 % of the film, not everywhere. Cut the music when the emotion ends and tell the next facts dry; bring it back with less.
+- **Silence is planned first.** Choose coverage by narrative need. Avoid percentage quotas.
 - **One score, not many videos.** One core palette for the whole film; chapters change density, register, mode and one guest colour, never the whole instrument set. Every hand-over is a segue (overlap 1-3 s, shared instrument or held note), a tail-out into planned silence, or an intended `hard_out` on a sync point. Use a spine (drone/pad cue) under several cues.
-- **The fader tells the story.** Under narration: the bed. Where nobody speaks and the picture carries the story: "music up" with `ride` (+3 to +8 dB), builds by layers to one peak, then release. Plan the level curve (QC `cue_lufs`).
-- **The title is held.** The main theme's first statement lands with the title; the title holds 4-8 s; the tail runs on. Ask for a speech-free window long enough for it.
+- **The fader tells the story.** Use a ride only when the music should take attention. Check the level curve against actual speech and natural sound.
+- **Titles.** Work within the existing edit. Use a theme here only when the title is the emotional arrival.
 
 ## Sound effects (`references/sound-design.md` - read it before writing `sfx`)
-- **Decide the need first.** `sfx_plan` level by format and tone: serious doc / interview / grief = `none` or `minimal`; explainer = `light`; motion-graphics Short / screen demo = `medium`; comedy / cartoon / puppet = `heavy`. The house rulebook of the style wins.
+- **Decide the need first.** Choose the SFX budget from the job left after listening to source audio. Even a comedy can need zero added sounds. Respect the project rulebook.
 - **One test per event:** name its job (points at something, makes an action physical, places us, builds or releases tension, lands a reveal, lands a joke). No job = no sound.
 - **Sync to the frame.** Hard effects / UI on the first frame of contact or appearance; never early (45 ms early is noticed, 125 ms late is not). `riser`/`swell`/`reverse_hit` END on `t`; `whoosh` PEAKS on `t`.
 - **Level against the voice** with `lu`: UI -9..-6, ding/chime -8..-6, hits in gaps -3..0, anything inside speech <= -6, ambience -30..-24, room tone -38..-30.
@@ -66,5 +83,5 @@ Before the first render on a machine, run `PY SW doctor`. If it says `MISSING`, 
 - GM SoundFont orchestra = good mock-up, not Spitfire/Kontakt realism. Solo piano, pads, plucks, pizzicato and synths hold up best.
 - One tempo per cue (tempo change = new cue). composition.mid uses absolute time with the first cue's tempo.
 - audio-as-code render is slow (all-aac 76 s score: about 8 min on a Ryzen 5 5600H; mixed score: about 50 s).
-- Claude cannot listen; QC numbers + spectrogram + user ears are the loop.
+- Use actual audio playback or audio-capable media tools when available. Disclose inaccessible media or incomplete listening. Never infer a listening pass from a waveform, tool success or model name.
 - Synthesised SFX are clean and stylised, not recorded reality: footsteps, cloth, doors, crowds and vehicles need a licensed `sample`.

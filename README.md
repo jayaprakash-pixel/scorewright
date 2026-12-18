@@ -69,13 +69,13 @@ On the live page, bar height is energy, the grey ribbon lights up while the voic
 |---|---|---|
 | 0 | Check tools | `python scripts/scorewright.py doctor` |
 | 1 | Facts | `python scripts/scorewright.py analyze video.mp4 work/ --words words.json` |
-| 2 | Watch | Claude reads the contact sheet and the timed words |
+| 2 | Watch | Review moving picture and original sound. See [Picture and sound](references/picture-and-sound.md) |
 | 3 | Spot | cue in/out, hit points on words and reveals, where silence is better; SFX plan + events synced to frames |
 | 4 | Direction | genre, key/mode, BPM, palette, leitmotif, dynamic arc — each with a reason |
 | 5 | Score | Claude writes `score.json` ([format](references/score-format.md), [example](examples/bed_demo.json)) |
 | 6 | Render | `python scripts/scorewright.py render score.json out/v1` |
 | 7 | QC | Claude reads `qc.json` and `spectrogram.png`, fixes, re-renders |
-| 8 | Listen | **You** listen. Claude cannot hear audio; it fixes what you point at |
+| 8 | Listen | Audition the mix against the picture and a dry comparison, revise, then replay. |
 
 Craft rules (spotting, leitmotif, emotion mapping, narration-aware mixing) are in [`references/craft.md`](references/craft.md).
 
@@ -125,7 +125,7 @@ In Claude Code: `/scorewright score this video: my_video.mp4` (add a `words.json
 - A General MIDI SoundFont gives a good mock-up, not sample-library realism. Piano, pads, plucks, pizzicato and synths hold up best.
 - One tempo per cue. A tempo change is a new cue.
 - The `aac` engine is slow (about 10× the `gm` engine). Use it for a few sparse tracks.
-- Claude cannot listen. The loop is: QC numbers + spectrogram + your ears.
+- Review available audio directly alongside picture. Report any missing listening checks. Technical meters cannot establish dramatic impact.
 
 ## Licence
 
